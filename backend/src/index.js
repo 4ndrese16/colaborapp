@@ -1,0 +1,32 @@
+// backend/src/index.js
+const express = require('express');
+const cors = require('cors');
+const { connectToDatabase, sequelize } = require('./database');
+const authRoutes = require('./routes/authRoutes');
+const boardRoutes = require('./routes/boardRoutes');
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+const User = require('./models/User');
+const Board = require('./models/Board');
+
+app.use(cors());
+app.use(express.json());
+
+
+app.use('/api/auth', authRoutes);
+app.use('/api/boards', boardRoutes);
+
+
+app.get('/', (req, res) => {
+  res.send('Servidor backend funcionando 🚀');
+});
+
+app.listen(PORT, async () => {
+  await connectToDatabase();
+
+  // Sincroniza el modelo con la DB (crea la tabla si no existe)
+  await sequelize.sync({ alter: true });
+
+  console.log(`Servidor backend corriendo en puerto ${PORT}`);
+});
