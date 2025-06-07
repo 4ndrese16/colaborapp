@@ -2,13 +2,16 @@
 const express = require('express');
 const cors = require('cors');
 const { connectToDatabase, sequelize } = require('./database');
-const authRoutes = require('./routes/authRoutes');
-const boardRoutes = require('./routes/boardRoutes');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 const User = require('./models/User');
 const Board = require('./models/Board');
+const List = require('./models/List');
+
+const authRoutes = require('./routes/authRoutes');
+const boardRoutes = require('./routes/boardRoutes');
+const listRoutes = require('./routes/listRoutes');
 
 app.use(cors());
 app.use(express.json());
@@ -16,6 +19,7 @@ app.use(express.json());
 
 app.use('/api/auth', authRoutes);
 app.use('/api/boards', boardRoutes);
+app.use('/api/lists', listRoutes);
 
 
 app.get('/', (req, res) => {
