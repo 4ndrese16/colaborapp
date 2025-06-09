@@ -32,7 +32,7 @@
 <style scoped>
 
 .register-page {
-  min-height: 90vh;
+  min-height: 100vh;
 }
 
 .header {
@@ -40,7 +40,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #d3b3f0;
+  background: #C9B0F5;
   padding: 1rem 2rem;
 }
 

@@ -34,29 +34,51 @@
   </div>
 </template>
 
-<script setup>
-import { ref } from 'vue'
+<script>
+import axios from 'axios'
 
-const email = ref('')
-const password = ref('')
+export default {
+  data() {
+    return {
+      email: '',
+      password: ''
+    }
+  },
+  methods: {
+    async login() {
+      try {
+        const res = await axios.post('http://localhost:3000/api/auth/login', {
+          email: this.email,
+          password: this.password
+        })
 
-const login = () => {
-  console.log('Iniciando sesión con:', email.value, password.value)
-  // Aquí puedes conectar con tu API
+        // Guarda el token si tu backend lo envía
+        localStorage.setItem('token', res.data.token)
+
+        // Redirige al dashboard
+        this.$router.push('/dashboard')
+      } catch (error) {
+        alert('Credenciales incorrectas o error en el servidor')
+        console.error(error)
+      }
+    }
+  }
 }
+
 </script>
 
 <style scoped>
 .login-page {
-  min-height: 100%;
+  min-height: 100vh;
 }
 
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #d3b3f0;
+  background: #C9B0F5;
   padding: 1rem 2rem;
+  height: 2.5rem;
 }
 
 .header h1 {
