@@ -3,8 +3,8 @@
     <header class="header">
       <h1>Colaborapp</h1>
       <div class="auth-buttons">
-        <button class="btn-outline">Sign In</button>
-        <button class="btn-filled">Sign Up</button>
+        <button class="btn-sign-in">Sign In</button>
+        <button class="btn-sign-up">Sign Up</button>
       </div>
     </header>
 
@@ -16,15 +16,19 @@
       </div>
 
       <div class="login-box">
-        <h2>Inicia Sesión</h2>
         <form @submit.prevent="login">
-          <input v-model="email" type="email" placeholder="email" />
-          <input v-model="password" type="password" placeholder="password" />
-          <button type="submit">Ingresar</button>
+          <div class="form-box">
+            <h2>Inicia Sesión</h2>
+            <input v-model="email" type="email" placeholder="email" />
+            <input v-model="password" type="password" placeholder="password" />
+            <button type="submit">Ingresar</button>
+            <p class="register-text">
+              ¿No tienes cuenta?, <a href="/register">regístrate aquí.</a>
+            </p>
+          </div>
+          
         </form>
-        <p class="register-text">
-          ¿No tienes cuenta?, <a href="#">regístrate aquí.</a>
-        </p>
+        
       </div>
     </main>
   </div>
@@ -44,9 +48,7 @@ const login = () => {
 
 <style scoped>
 .login-page {
-  font-family: sans-serif;
-  background-color: #f8f8fc;
-  min-height: 100vh;
+  min-height: 100%;
 }
 
 .header {
@@ -67,8 +69,8 @@ const login = () => {
   gap: 1rem;
 }
 
-.btn-outline,
-.btn-filled {
+.btn-sign-in,
+.btn-sign-up {
   padding: 0.4rem 1rem;
   border: none;
   border-radius: 999px;
@@ -76,12 +78,12 @@ const login = () => {
   cursor: pointer;
 }
 
-.btn-outline {
+.btn-sign-in {
   background-color: white;
   color: black;
 }
 
-.btn-filled {
+.btn-sign-up {
   background-color: #4b0082;
   color: white;
 }
@@ -106,7 +108,7 @@ const login = () => {
 
 .login-box {
   background: linear-gradient(to bottom right, #a18cd1, #6f58d6);
-  padding: 2.5rem;
+  padding: 2.5rem 3.5rem;
   border-radius: 1rem;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
 }
@@ -117,22 +119,25 @@ const login = () => {
   margin-bottom: 1rem;
 }
 
-.login-box form {
+.form-box {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  background-color: white;
+  padding: 2.5rem;
+  border-radius: 1rem;
 }
 
-.login-box input {
+.form-box input {
   padding: 0.6rem 1rem;
   border: 1px solid #ccc;
   border-radius: 999px;
   font-size: 1rem;
 }
 
-.login-box button {
-  background-color: white;
-  color: #4b0082;
+.form-box button {
+  background-color: #BEC6F8;
+  color: black;
   font-weight: bold;
   padding: 0.6rem 1rem;
   border: none;

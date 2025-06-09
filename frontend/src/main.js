@@ -3,6 +3,9 @@ import './assets/main.css'
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 
+import '@fontsource/lexend/400.css'
+import '@fontsource/lexend/600.css'
+
 import App from './App.vue'
 import router from './router'
 

@@ -9,4 +9,8 @@ import { RouterView } from 'vue-router'
 </template>
 
 <style scoped>
+
+body {
+  font-family: 'Lexend', sans-serif;
+}
 </style>
