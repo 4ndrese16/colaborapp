@@ -12,6 +12,7 @@ const List = require('./models/List');
 const authRoutes = require('./routes/authRoutes');
 const boardRoutes = require('./routes/boardRoutes');
 const listRoutes = require('./routes/listRoutes');
+const userRoutes = require('./routes/userRoutes');  
 
 app.use(cors());
 app.use(express.json());
@@ -20,6 +21,7 @@ app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/boards', boardRoutes);
 app.use('/api/lists', listRoutes);
+app.use('/api/user', userRoutes);
 
 
 app.get('/', (req, res) => {

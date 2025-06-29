@@ -8,7 +8,11 @@ const Board = sequelize.define('Board', {
   },
   description: {
     type: DataTypes.TEXT,
-  }
+  },
+  deadline: {
+    type: DataTypes.DATEONLY,
+    allowNull: true,
+  },  
 }, {
   timestamps: true,
 });
