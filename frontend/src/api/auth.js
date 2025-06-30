@@ -15,5 +15,12 @@ export async function loginUser(credentials) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(credentials)
   });
-  return res.json();
+
+  const data = res.json();
+
+  if (!res.ok) throw new Error('Login inválido');
+  else if (res.ok) {
+    localStorage.setItem('token', data.token); // guardar primero
+    return data;
+  }
 }

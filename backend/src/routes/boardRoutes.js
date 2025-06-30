@@ -5,6 +5,6 @@ const auth = require('../middlewares/auth');
 const router = express.Router();
 
 router.post('/', auth, createBoard);
-router.get('/user', auth, getBoardsByUser); // ahora no usa params
+router.get('/', auth, getBoardsByUser); // ahora no usa params
 
 module.exports = router;

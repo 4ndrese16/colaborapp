@@ -26,16 +26,17 @@
               ¿No tienes cuenta?, <a href="/register">regístrate aquí.</a>
             </p>
           </div>
-          
+
         </form>
-        
+
       </div>
     </main>
   </div>
 </template>
 
 <script>
-import axios from 'axios'
+
+import { loginUser } from '@/api/auth';
 
 export default {
   data() {
@@ -44,22 +45,24 @@ export default {
       password: ''
     }
   },
+
   methods: {
     async login() {
       try {
-        const res = await axios.post('http://localhost:3000/api/auth/login', {
+        const data = await loginUser({
           email: this.email,
           password: this.password
-        })
+        });
 
-        // Guarda el token si tu backend lo envía
-        localStorage.setItem('token', res.data.token)
-
-        // Redirige al dashboard
-        this.$router.push('/dashboard')
-      } catch (error) {
-        alert('Credenciales incorrectas o error en el servidor')
-        console.error(error)
+        if (data.token) {
+          localStorage.setItem('token', data.token);
+          this.$router.push('/dashboard');
+        } else {
+          alert('No se recibió token del servidor');
+        }
+      } catch (err) {
+        alert('Error de autenticación');
+        console.error(err);
       }
     }
   }

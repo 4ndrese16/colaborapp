@@ -33,9 +33,10 @@
 </template>
 
 <script>
-import axios from 'axios';
 
 import { getUserProfile } from '@/api/profile';
+
+import { createBoard, fetchBoards } from '@/api/boards';
 
 getUserProfile().then(profile => {
   document.querySelector('.username-box').textContent = profile.name || 'Invitado';
@@ -61,40 +62,36 @@ export default {
         console.error('Error al obtener usuario:', err.message);
       }
     },
-    async createBoard() {
-      try {
-        const token = localStorage.getItem('token');
 
-        const res = await axios.post('http://localhost:3000/api/boards', {
+    async submitProject() {
+      try {
+        const boardData = {
           title: this.newTitle,
           description: this.newDescription,
-          deadline: this.newDeadline,
-        }, {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        });
+          deadline: this.newDeadline
+        };
 
-        console.log('Board creado:', res.data);
-        this.boards.push(res.data); // opcional: añadir el nuevo a la lista
+        const newBoard = await createBoard(boardData); // usa la función de API
+        this.boards.push(newBoard);
+        this.showModal = false;
+
+        // Limpiar inputs
+        this.newTitle = '';
+        this.newDescription = '';
+        this.newDeadline = '';
       } catch (err) {
-        console.error('Error al crear el board:', err.response?.data || err.message);
+        console.error('Error al crear el board:', err.message);
       }
     },
 
     async fetchBoards() {
       try {
-        const token = localStorage.getItem('token');
-
-        const res = await axios.get('http://localhost:3000/api/boards/user', {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }});
-        this.boards = res.data;
+        this.boards = await fetchBoards(); // usamos la función importada
       } catch (err) {
-        console.error('Error al obtener los boards:', err.response?.data || err.message);
+        console.error('Error al obtener boards:', err.message);
       }
     },
+
     logout() {
       localStorage.removeItem('token');
       this.username = '';
@@ -102,12 +99,19 @@ export default {
     }
   },
 
-  // mounted() {
-  //   this.fetchUser();
-  //   this.fetchBoards();
-  // }
+  mounted() {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      this.$router.push('/login'); // redirige si no está autenticado
+      return;
+    }
+
+    this.fetchUser(); // si hay token, cargar usuario
+
+    this.fetchBoards(); // cargar boards al montar el componente
+  }
 };
-    
+
 
 
 

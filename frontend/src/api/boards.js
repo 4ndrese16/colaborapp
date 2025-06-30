@@ -12,6 +12,10 @@ export async function fetchBoards() {
   const res = await fetch(`${API_URL}/boards`, {
     headers: authHeaders()
   });
+  if (!res.ok) {
+    throw new Error('Error al obtener boards');
+  }
+
   return res.json();
 }
 
