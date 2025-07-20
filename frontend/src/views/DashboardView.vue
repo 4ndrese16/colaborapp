@@ -7,9 +7,15 @@
 
     <main class="dashboard-main">
       <h1>Tus Proyectos</h1>
-      <div class="projects-grid">
-        <div v-for="board in boards" :key="board.id" class="project-card">
+      <div v-if="boards.length === 0" class="no-projects-message">
+        No hay proyectos creados todavía.
+      </div>
+      <div v-else class="projects-grid">
+        <div v-for="board in boards" :key="board.id" class="project-card" @click="goToBoard(board.id)">
           {{ board.title }}
+          <div class="board-quick-menu">
+            <button class="delete-btn" @click="deleteProject(board.id)">🗑️ Eliminar</button>
+          </div>
         </div>
       </div>
     </main>
@@ -36,7 +42,7 @@
 
 import { getUserProfile } from '@/api/profile';
 
-import { createBoard, fetchBoards } from '@/api/boards';
+import { createBoard, fetchBoards, deleteBoard } from '@/api/boards';
 
 getUserProfile().then(profile => {
   document.querySelector('.username-box').textContent = profile.name || 'Invitado';
@@ -92,6 +98,21 @@ export default {
       }
     },
 
+    async deleteProject(id) {
+      if (confirm('¿Seguro que deseas eliminar este proyecto?')) {
+        try {
+          await deleteBoard(id);
+          this.boards = this.boards.filter(board => board.id !== id); // actualizar vista
+        } catch (err) {
+          console.error('Error al eliminar el board:', err.message);
+        }
+      }
+    },
+
+    goToBoard(boardId) {
+      this.$router.push(`/boards/${boardId}`);
+    },
+
     logout() {
       localStorage.removeItem('token');
       this.username = '';
@@ -111,9 +132,6 @@ export default {
     this.fetchBoards(); // cargar boards al montar el componente
   }
 };
-
-
-
 
 </script>
 
@@ -167,6 +185,13 @@ export default {
   font-size: 1.5rem;
   font-weight: bold;
   margin-bottom: 2rem;
+}
+
+.no-projects-message {
+  font-size: 1.5rem;
+  color: #757575;
+  text-align: center;
+  margin-top: 20rem;
 }
 
 .projects-grid {
@@ -256,5 +281,25 @@ export default {
 .modal-buttons #cancel-btn {
   background-color: #757474;
   color: white;
+}
+
+/* Botón de eliminar oculto por defecto */
+.delete-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: none;
+  background-color: #ff4d4d;
+  color: white;
+  border: none;
+  padding: 4px 8px;
+  font-size: 0.8rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* Mostrar botón solo en hover */
+.project-card:hover .delete-btn {
+  display: block;
 }
 </style>

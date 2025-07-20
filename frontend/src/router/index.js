@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import LoginView from '@/views/LoginView.vue';
 import RegisterView from '@/views/RegisterView.vue';
 import DashboardView from '@/views/DashboardView.vue';
+import BoardView from '@/views/BoardView.vue';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -26,6 +27,12 @@ const router = createRouter({
       component: DashboardView,
       meta: { requiresAuth: true }, // Ruta protegida
     },
+    {
+      path: '/boards/:id',
+      name: 'Board',
+      component: BoardView,
+      meta: { requiresAuth: true }, // Ruta protegida
+    }
   ],
 })
 
@@ -34,7 +41,7 @@ router.beforeEach((to, from, next) => {
 
   if (to.path === '/' && isAuthenticated) {
     next('/dashboard') // redirigir a dashboard si el usuario ya tiene token
-  } else if (to.meta.requiresAuth && !isAuthenticated) {
+  } else if (to.path === '/' && !isAuthenticated) {
     next('/login') // proteger rutas privadas
   } else if (to.path === '/login' && isAuthenticated) {
     next('/dashboard') // redirigir a dashboard si el usuario ya tiene token
