@@ -2,7 +2,7 @@
   <div class="dashboard-container">
     <header class="dashboard-header">
       <button class="btn-create" @click="showModal = true">Crear Nuevo Proyecto</button>
-      <div class="username-box" @click="logout()">Username</div>
+      <div class="username-box" @click="logout()">{{ username }}</div>
     </header>
 
     <main class="dashboard-main">
@@ -44,9 +44,6 @@ import { getUserProfile } from '@/api/profile';
 
 import { createBoard, fetchBoards, deleteBoard } from '@/api/boards';
 
-getUserProfile().then(profile => {
-  document.querySelector('.username-box').textContent = profile.name || 'Invitado';
-})
 
 export default {
   data() {
@@ -120,16 +117,22 @@ export default {
     }
   },
 
-  mounted() {
+  async mounted() {
     const token = localStorage.getItem('token');
     if (!token) {
       this.$router.push('/login'); // redirige si no está autenticado
       return;
     }
 
-    this.fetchUser(); // si hay token, cargar usuario
+    try {
+      const profile = await getUserProfile();
+      this.username = profile.name || 'Invitado';
+    } catch (err) {
+      console.error('Error al obtener perfil:', err);
+    }
 
     this.fetchBoards(); // cargar boards al montar el componente
+
   }
 };
 
@@ -149,7 +152,7 @@ export default {
   justify-content: space-between;
   align-items: center;
   padding: 1rem 2rem;
-  height: 2.5rem;
+  height: 3rem;
 
 }
 

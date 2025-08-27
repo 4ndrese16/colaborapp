@@ -2,7 +2,12 @@
   "compilerOptions": {
     "paths": {
       "@/*": ["./src/*"]
-    }
+    },
+    "types": ["jest"],
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Node"
   },
+  "include": ["src", "tests"],
   "exclude": ["node_modules", "dist"]
 }
