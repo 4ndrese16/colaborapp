@@ -18,8 +18,3 @@ const Board = sequelize.define('Board', {
 });
 
 module.exports = Board;
-
-const List = require('./List');
-
-Board.hasMany(List, { foreignKey: 'boardId', onDelete: 'CASCADE' });
-List.belongsTo(Board, { foreignKey: 'boardId' });

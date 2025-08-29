@@ -1,6 +1,6 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const User = require('../models/User');
+const { User } = require('../models');
 require('dotenv').config();
 
 const SECRET = process.env.JWT_SECRET || 'secreto-super-seguro';

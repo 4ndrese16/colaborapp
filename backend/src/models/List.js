@@ -9,6 +9,7 @@ const List = sequelize.define('List', {
   position: {
     type: DataTypes.INTEGER, // para ordenar las listas
     allowNull: false,
+    defaultValue: 0
   }
 }, {
   timestamps: true,

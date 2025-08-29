@@ -16,12 +16,7 @@ const User = sequelize.define('User', {
     allowNull: false
   }
 }, {
-  timestamps: true
+  timestamps: true,
 });
 
 module.exports = User;
-
-const Board = require('./Board');
-
-User.hasMany(Board, { foreignKey: 'userId', onDelete: 'CASCADE' });
-Board.belongsTo(User, { foreignKey: 'userId' });

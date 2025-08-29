@@ -1,5 +1,4 @@
-const Board = require('../models/Board');
-const List = require('../models/List');
+const { Board, List, Task } = require('../models');
 
 const createBoard = async (req, res) => {
   const { title, description, deadline } = req.body;

@@ -11,47 +11,58 @@
       <h2 class="project-title">{{ boardTitle }}</h2>
       <div class="menu-buttons">
         <button @click="createList">Listas +</button>
-        <button>Tareas +</button>
+        <button @click="openTaskModal">Tareas +</button>
         <button>Etiquetas +</button>
         <button>Colaboradores +</button>
       </div>
     </section>
 
+    <!-- Modal para tareas -->
+    <div v-if="showTaskModal" class="modal-overlay">
+      <div class="modal">
+        <h2>Nueva Tarea</h2>
+        <form @submit.prevent="createTaskHandler">
+          <input v-model="newTask.title" type="text" placeholder="Título" required />
+          <textarea v-model="newTask.description" placeholder="Descripción"></textarea>
+          <input v-model="newTask.deadline" type="date" required />
+          <div class="modal-buttons">
+            <button type="submit" id="create-btn">Crear</button>
+            <button type="button" @click="showTaskModal = false" id="cancel-btn">Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <!-- Área principal con listas -->
     <main class="lists-container">
-    <!-- Drag-and-drop wrapper -->
-    <draggable
-      v-model="lists"
-      item-key="id"
-      direction="horizontal"
-      @end="onDragEnd"
-      class="drag-area"
-    >
-      <template #item="{ element: list }">
-        <div class="list-column">
-          <div class="list-header">
-            <div v-if="editingListId === list.id">
-              <input
-                v-model="editedTitle"
-                @change="updateListTitle(list)"
-                @keyup.enter="updateListTitle(list)"
-                class="input-edit"
-                autofocus
-              />
+      <!-- Drag-and-drop wrapper -->
+      <draggable v-model="lists" item-key="id" direction="horizontal" @end="onListDrop" class="drag-area">
+        <template #item="{ element: list }">
+          <div class="list-column">
+            <div class="list-header">
+              <div v-if="editingListId === list.id">
+                <input v-model="editedTitle" @change="updateListTitle(list)" @keyup.enter="updateListTitle(list)"
+                  class="input-edit" autofocus />
+              </div>
+              <div v-else @click="enableEdit(list)">
+                <h3>{{ list.title }}</h3>
+              </div>
+              <!-- Botón opciones -->
+              <button class="list-options" @click="deleteListHandler(list.id)">🗑️</button>
             </div>
-            <div v-else @click="enableEdit(list)">
-              <h3>{{ list.title }}</h3>
-            </div>
-            <!-- Botón opciones -->
-            <button class="list-options" @click="deleteListHandler(list.id)">🗑️</button>       
+            <draggable v-model="tasksByList[list.id]" group="{ name: 'tasks', pull: true, put: true }" item-key="id"
+              @change="onTaskChange($event, list.id)" class="tasks-container" :data-list-id="list.id">
+              <template #item="{ element: task }">
+                <div class="task-card">
+                  {{ task.title }}
+                </div>
+              </template>
+            </draggable>
+
           </div>
-          <div class="task-card" v-for="task in list.tasks" :key="task.id">
-            {{ task.title }}
-          </div>
-        </div>
-      </template>
-    </draggable>
-  </main>
+        </template>
+      </draggable>
+    </main>
   </div>
 </template>
 
@@ -59,7 +70,9 @@
 import draggable from 'vuedraggable';
 import { getBoard } from '@/api/boards';
 import { getListsByBoard, createList, updateList, deleteList } from '@/api/lists';
+import { createTask, getTasksByList, moveTask } from '@/api/tasks';
 import { getUserProfile } from '@/api/profile'; // si deseas mostrar el nombre
+import { reactive } from 'vue';
 
 export default {
   components: {
@@ -74,6 +87,9 @@ export default {
       editingListId: null, // <- ID de la lista que se está editando
       editedTitle: '',     // <- Título temporal mientras se edita
       openMenuId: null, // <-- para controlar qué menú está abierto
+      showTaskModal: false,
+      newTask: { title: '', description: '', deadline: '', listId: '' },
+      tasksByList: reactive({}) // { listId: [tasks]
     };
   },
   async mounted() {
@@ -91,6 +107,14 @@ export default {
       // Obtener listas con sus tareas (si lo deseas así)
       const lists = await getListsByBoard(this.boardId);
       this.lists = lists; // cada lista puede incluir un array `tasks`
+
+      // cargar tareas directamente en tasksByList
+      for (const list of this.lists) {
+        const tasks = await getTasksByList(list.id);
+        this.tasksByList[list.id] = tasks.sort((a, b) => a.position - b.position);
+      }
+
+
     } catch (err) {
       console.error('Error al cargar proyecto:', err.message);
     }
@@ -141,19 +165,102 @@ export default {
       }
     },
 
-    async onDragEnd() {
-      // Cuando se suelta una lista
-      console.log("Nuevo orden:", this.lists.map((l) => l.id));
-
-      // 🔧 Aquí actualizas posiciones en el backend
+    async onListDrop() {
+      console.log("Nuevo orden de listas:", this.lists.map(l => l.id));
       this.lists.forEach(async (list, index) => {
         try {
           await updateList(list.id, { position: index });
         } catch (err) {
-          console.error("Error al actualizar orden:", err.message);
+          console.error("Error al actualizar orden de listas:", err.message);
         }
       });
     },
+
+    openTaskModal() {
+      if (this.lists.length === 0) {
+        alert('⚠️ No puedes crear tareas sin listas.');
+        return;
+      }
+      this.showTaskModal = true;
+    },
+
+    async createTaskHandler() {
+      try {
+        const firstList = this.lists[0];
+        const listId = firstList.id;
+
+        const newTask = await createTask({
+          title: this.newTask.title,
+          description: this.newTask.description,
+          deadline: this.newTask.deadline,
+          listId: firstList.id
+        });
+
+        if (!this.tasksByList[listId]) this.tasksByList[listId] = [];
+        // la enviamos al final visualmente
+        this.tasksByList[listId].push(newTask);
+        // y reindexamos para que posiciones queden 0..n-1
+        await this.reindexList(listId);
+
+        // limpiar formulario
+        this.newTask.title = '';
+        this.newTask.description = '';
+        this.newTask.deadline = '';
+        this.showTaskModal = false;
+      } catch (err) {
+        console.error('Error al crear tarea:', err.message);
+      }
+    },
+
+    async reindexList(listId) {
+      const arr = this.tasksByList[listId] || [];
+      const updates = arr.map((t, idx) =>
+        moveTask(t.id, { listId, position: idx })
+      );
+      await Promise.all(updates);
+    },
+
+    // Se dispara al mover dentro de la misma lista o entre listas
+    async onTaskChange(evt, targetListId) {
+      try {
+        console.log("🔍 Cambio detectado:", {
+          targetListId,
+          added: evt.added,
+          removed: evt.removed,
+          moved: evt.moved
+        });
+
+        // Caso A: se reordenó dentro de la misma lista
+        if (evt.moved) {
+          await this.reindexList(targetListId);
+          return;
+        }
+
+        // Caso B: llegó desde otra lista
+        if (evt.added) {
+          const task = evt.added.element;
+          const newIndex = evt.added.newIndex;
+
+          await moveTask(task.id, {
+            listId: targetListId,
+            position: newIndex
+          });
+
+          await this.reindexList(targetListId);
+        }
+
+        // Caso C: salió de una lista (removed en origen)
+        if (evt.removed) {
+          const fromListId = evt.removed.element.listId;
+          if (fromListId) {
+            await this.reindexList(fromListId);
+          }
+        }
+      } catch (err) {
+        console.error("❌ Error en onTaskChange:", err);
+      }
+    },
+
   }
 };
 </script>
@@ -270,4 +377,65 @@ export default {
   font-family: 'Lexend', sans-serif;
 }
 
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 10;
+}
+
+.modal {
+  background: white;
+  padding: 1.5rem;
+  padding-right: 2rem;
+  border-radius: 12px;
+  width: 20rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.modal h2 {
+  margin-bottom: 1rem;
+}
+
+.modal input,
+.modal textarea {
+  width: 100%;
+  margin-bottom: 1rem;
+  padding: 0.5rem;
+  font-size: 0.9rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.modal textarea {
+  resize: vertical;
+}
+
+.modal-buttons {
+  display: flex;
+  justify-content: space-between;
+}
+
+.modal-buttons button {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.modal-buttons #create-btn {
+  background-color: #2E84F5;
+  color: white;
+}
+
+.modal-buttons #cancel-btn {
+  background-color: #757474;
+  color: white;
+}
 </style>
