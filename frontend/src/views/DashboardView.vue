@@ -14,7 +14,7 @@
         <div v-for="board in boards" :key="board.id" class="project-card" @click="goToBoard(board.id)">
           {{ board.title }}
           <div class="board-quick-menu">
-            <button class="delete-btn" @click="deleteProject(board.id)">🗑️ Eliminar</button>
+            <button class="delete-btn" @click.stop="deleteProject(board.id)">🗑️ Eliminar</button>
           </div>
         </div>
       </div>

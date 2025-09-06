@@ -94,31 +94,38 @@ async function resequence(listId) {
 }
 
 const moveTask = async (req, res) => {
-  const { id } = req.params;
-  const { listId, position } = req.body;
-
   try {
+    const { id } = req.params;
+    const { listId, position } = req.body;
+
+    // Buscar la tarea
     const task = await Task.findByPk(id);
-    if (!task) return res.status(404).json({ message: "Tarea no encontrada" });
+    if (!task) {
+      return res.status(404).json({ error: "Tarea no encontrada" });
+    }
 
-    const oldListId = task.listId;
-
-    // mueve a la nueva lista y posición provisional
+    // Actualizar listId y position
     task.listId = listId;
-    task.position = Number.isFinite(position) ? position : task.position;
+    task.position = position;
     await task.save();
 
-    // reindexa destino y, si cambió, también el origen
-    await resequence(listId);
-    if (oldListId !== listId) await resequence(oldListId);
+    // Reordenar las posiciones en la lista destino
+    const tasks = await Task.findAll({
+      where: { listId },
+      order: [["position", "ASC"]],
+    });
+
+    for (let i = 0; i < tasks.length; i++) {
+      tasks[i].position = i;
+      await tasks[i].save();
+    }
 
     res.json(task);
   } catch (err) {
-    console.error("❌ moveTask:", err);
-    res.status(500).json({ message: "Error al mover tarea", error: err.message });
+    console.error("❌ Error en moveTask:", err);
+    res.status(500).json({ error: "Error al mover tarea" });
   }
 };
-
 
 
 module.exports = {

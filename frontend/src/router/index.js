@@ -37,19 +37,20 @@ const router = createRouter({
 })
 
 router.beforeEach((to, from, next) => {
-  const isAuthenticated = !!localStorage.getItem('token')
+  const isAuthenticated = !!localStorage.getItem('token');
 
-  if (to.path === '/' && isAuthenticated) {
-    next('/dashboard') // redirigir a dashboard si el usuario ya tiene token
-  } else if (to.path === '/' && !isAuthenticated) {
-    next('/login') // proteger rutas privadas
-  } else if (to.path === '/login' && isAuthenticated) {
-    next('/dashboard') // redirigir a dashboard si el usuario ya tiene token
-  } else if (to.path === '/register' && isAuthenticated) {
-    next('/dashboard') // redirigir a dashboard si el usuario ya tiene token
-  } else {
-    next() // continuar normalmente
+  // Si la ruta requiere autenticación y no hay token -> redirige a login
+  if (to.matched.some(record => record.meta.requiresAuth) && !isAuthenticated) {
+    next('/login');
   }
-})
+  // Si está autenticado y quiere entrar a login o register -> redirige a dashboard
+  else if ((to.path === '/login' || to.path === '/register') && isAuthenticated) {
+    next('/dashboard');
+  }
+  // En cualquier otro caso deja pasar
+  else {
+    next();
+  }
+});
 
 export default router

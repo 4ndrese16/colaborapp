@@ -3,7 +3,7 @@
     <!-- Header superior -->
     <header class="main-header">
       <button @click="$router.push('/dashboard')" class="btn-dashboard">Dashboard</button>
-      <div class="user-box">Username</div>
+      <div class="username-box" @click="logout()">{{ username }}</div>
     </header>
 
     <!-- Subheader con nombre del proyecto y secciones -->
@@ -13,7 +13,7 @@
         <button @click="createList">Listas +</button>
         <button @click="openTaskModal">Tareas +</button>
         <button>Etiquetas +</button>
-        <button>Colaboradores +</button>
+        <button @click="showCollaboratorModal = true">Colaboradores +</button>
       </div>
     </section>
 
@@ -30,6 +30,22 @@
             <button type="button" @click="showTaskModal = false" id="cancel-btn">Cancelar</button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- Modal para invitar colaboradores -->
+    <div v-if="showCollaboratorModal" class="modal-overlay">
+      <div class="modal">
+        <h2>Invitar colaborador</h2>
+        <form @submit.prevent="sendInvitation">
+          <input v-model="inviteEmail" type="email" placeholder="Email del colaborador" required />
+          <div class="modal-buttons">
+            <button type="submit">Enviar</button>
+            <button type="button"
+              @click="() => { showCollaboratorModal = false; inviteEmail = ''; inviteError = '' }">Cerrar</button>
+          </div>
+        </form>
+        <p v-if="inviteError" class="error">{{ inviteError }}</p>
       </div>
     </div>
 
@@ -54,7 +70,15 @@
               @change="onTaskChange($event, list.id)" class="tasks-container" :data-list-id="list.id">
               <template #item="{ element: task }">
                 <div class="task-card">
-                  {{ task.title }}
+                  <div class="task-header">
+                    <div class="task-title">
+                      {{ task.title }}
+                    </div>
+                    <div class="task-delete">
+                      <button class="task-options" @click="deleteTaskHandler(task.id)">🗑️</button>
+                    </div>
+                  </div>
+
                 </div>
               </template>
             </draggable>
@@ -70,8 +94,9 @@
 import draggable from 'vuedraggable';
 import { getBoard } from '@/api/boards';
 import { getListsByBoard, createList, updateList, deleteList } from '@/api/lists';
-import { createTask, getTasksByList, moveTask } from '@/api/tasks';
+import { createTask, getTasksByList, moveTask, deleteTask } from '@/api/tasks';
 import { getUserProfile } from '@/api/profile'; // si deseas mostrar el nombre
+import { inviteCollaborator } from '@/api/invitations';
 import { reactive } from 'vue';
 
 export default {
@@ -88,6 +113,9 @@ export default {
       editedTitle: '',     // <- Título temporal mientras se edita
       openMenuId: null, // <-- para controlar qué menú está abierto
       showTaskModal: false,
+      showCollaboratorModal: false,
+      inviteEmail: '',
+      inviteError: '',
       newTask: { title: '', description: '', deadline: '', listId: '' },
       tasksByList: reactive({}) // { listId: [tasks]
     };
@@ -99,6 +127,7 @@ export default {
       // Obtener nombre de usuario
       const user = await getUserProfile();
       this.username = user.name || 'Invitado';
+      this.userEmail = user.email; // para invitaciones
 
       // Obtener board
       const board = await getBoard(this.boardId);
@@ -230,13 +259,13 @@ export default {
           moved: evt.moved
         });
 
-        // Caso A: se reordenó dentro de la misma lista
+        // Caso A: mover dentro de la misma lista
         if (evt.moved) {
           await this.reindexList(targetListId);
           return;
         }
 
-        // Caso B: llegó desde otra lista
+        // Caso B: llegada desde otra lista
         if (evt.added) {
           const task = evt.added.element;
           const newIndex = evt.added.newIndex;
@@ -249,7 +278,7 @@ export default {
           await this.reindexList(targetListId);
         }
 
-        // Caso C: salió de una lista (removed en origen)
+        // Caso C: salió de una lista (se debe reindexar la lista origen)
         if (evt.removed) {
           const fromListId = evt.removed.element.listId;
           if (fromListId) {
@@ -260,6 +289,45 @@ export default {
         console.error("❌ Error en onTaskChange:", err);
       }
     },
+
+    async deleteTaskHandler(taskId) {
+      try {
+        await deleteTask(taskId);
+        // Remover la tarea de tasksByList
+        for (const listId in this.tasksByList) {
+          this.tasksByList[listId] = this.tasksByList[listId].filter(t => t.id !== taskId);
+        }
+      } catch (err) {
+        console.error('Error al borrar tarea:', err.message);
+      }
+    },
+
+    logout() {
+      localStorage.removeItem('token');
+      this.username = '';
+      this.$router.push('/login') // Ajusta según tu ruta de login
+    },
+
+    async sendInvitation() {
+      try {
+        const boardId = this.$route.params.id;
+
+        // 🚫 Validar que el email no sea el mismo del usuario actual
+        if (this.inviteEmail === this.$userEmail) {
+          this.inviteError = "No puedes invitarte a ti mismo.";
+          return;
+        }
+
+        const res = await inviteCollaborator(boardId, this.inviteEmail);
+        alert(res.message || 'Invitación enviada');
+        this.showCollaboratorModal = false;
+        this.inviteEmail = '';
+        this.inviteError = '';
+      } catch (err) {
+        this.inviteError = err.message;
+      }
+    }
+
 
   }
 };
@@ -289,9 +357,10 @@ export default {
   border: none;
   cursor: pointer;
   font-size: 0.85rem;
+  font-family: 'Lexend', sans-serif;
 }
 
-.user-box {
+.username-box {
   background-color: #5d2f91;
   /* Dark purple */
   color: white;
@@ -355,6 +424,25 @@ export default {
   border-radius: 6px;
   margin-top: 1rem;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+}
+
+.task-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.task-header:hover .task-options {
+  display: block;
+}
+
+.task-options {
+  background: #ff4d4d;
+  border: none;
+  border-radius: 10px;
+  padding: 0.5rem 0.5rem;
+  cursor: pointer;
+  display: none;
 }
 
 .list-options {

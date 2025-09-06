@@ -3,8 +3,8 @@
     <header class="header">
       <h1>Colaborapp</h1>
       <div class="auth-buttons">
-        <button class="btn-sign-in">Sign In</button>
-        <button class="btn-sign-up">Sign Up</button>
+        <button class="btn-sign-in" @click="$router.push('/login')">Iniciar Sesión</button>
+        <button class="btn-sign-up" @click="$router.push('/register')">Registrarse</button>
       </div>
     </header>
 
