@@ -3,7 +3,7 @@ const jwt = require('jsonwebtoken');
 const { User } = require('../models');
 require('dotenv').config();
 
-const SECRET = process.env.JWT_SECRET || 'secreto-super-seguro';
+const SECRET = process.env.JWT_SECRET;
 
 const register = async (req, res) => {
   try {

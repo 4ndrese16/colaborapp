@@ -3,7 +3,23 @@
     <!-- Header superior -->
     <header class="main-header">
       <button @click="$router.push('/dashboard')" class="btn-dashboard">Dashboard</button>
-      <div class="username-box" @click="logout()">{{ username }}</div>
+      <button class="user-menu" @click="toggleDropdown">
+        {{ username }}
+        <span v-if="invitations.length" class="badge">{{ invitations.length }}</span>
+
+        <div v-if="showDropdown" class="dropdown">
+          <button class="btn-logout" @click="logout">Cerrar sesión</button>
+          <h4>Invitaciones</h4>
+          <div v-if="invitations.length === 0">No tienes invitaciones</div>
+          <div v-for="invite in invitations" :key="invite.id" class="invitation-item">
+            {{ invite.board.title }}
+            <div class="invite-actions">
+              <button class="accept-inv" @click="respondInvitation(invite.id, 'accepted')">Aceptar</button>
+              <button class="reject-inv" @click="respondInvitation(invite.id, 'rejected')">Rechazar</button>
+            </div>
+          </div>
+        </div>
+      </button>
     </header>
 
     <!-- Subheader con nombre del proyecto y secciones -->
@@ -12,7 +28,6 @@
       <div class="menu-buttons">
         <button @click="createList">Listas +</button>
         <button @click="openTaskModal">Tareas +</button>
-        <button>Etiquetas +</button>
         <button @click="showCollaboratorModal = true">Colaboradores +</button>
       </div>
     </section>
@@ -73,6 +88,10 @@
                   <div class="task-header">
                     <div class="task-title">
                       {{ task.title }}
+                      <div class="showDetails">
+                        <p><strong>Descripción:</strong> {{ task.description }}</p>
+                        <p><strong>Fecha límite:</strong> {{ task.deadline }}</p>
+                      </div>
                     </div>
                     <div class="task-delete">
                       <button class="task-options" @click="deleteTaskHandler(task.id)">🗑️</button>
@@ -96,7 +115,7 @@ import { getBoard } from '@/api/boards';
 import { getListsByBoard, createList, updateList, deleteList } from '@/api/lists';
 import { createTask, getTasksByList, moveTask, deleteTask } from '@/api/tasks';
 import { getUserProfile } from '@/api/profile'; // si deseas mostrar el nombre
-import { inviteCollaborator } from '@/api/invitations';
+import { inviteCollaborator, getInvitations, acceptInvitation, rejectInvitation } from '@/api/invitations';
 import { reactive } from 'vue';
 
 export default {
@@ -117,6 +136,8 @@ export default {
       inviteEmail: '',
       inviteError: '',
       newTask: { title: '', description: '', deadline: '', listId: '' },
+      showDropdown: false,
+      invitations: [],
       tasksByList: reactive({}) // { listId: [tasks]
     };
   },
@@ -142,6 +163,8 @@ export default {
         const tasks = await getTasksByList(list.id);
         this.tasksByList[list.id] = tasks.sort((a, b) => a.position - b.position);
       }
+
+      await this.fetchInvitations();
 
 
     } catch (err) {
@@ -221,9 +244,13 @@ export default {
         const newTask = await createTask({
           title: this.newTask.title,
           description: this.newTask.description,
-          deadline: this.newTask.deadline,
+          deadline: this.newTask.deadline
+            ? new Date(this.newTask.deadline)
+            : null,
           listId: firstList.id
         });
+
+        console.log(newTask.deadline);
 
         if (!this.tasksByList[listId]) this.tasksByList[listId] = [];
         // la enviamos al final visualmente
@@ -326,9 +353,37 @@ export default {
       } catch (err) {
         this.inviteError = err.message;
       }
-    }
+    },
 
+    toggleDropdown() {
+      this.showDropdown = !this.showDropdown;
+    },
 
+    async fetchInvitations() {
+      try {
+        this.invitations = await getInvitations();
+      } catch (err) {
+        console.error('❌ Error al obtener invitaciones:', err.message);
+      }
+    },
+
+    async respondInvitation(inviteId, action) {
+      try {
+        if (action === 'accepted') {
+          await acceptInvitation(inviteId);
+          alert('✅ Invitación aceptada');
+        } else {
+          await rejectInvitation(inviteId);
+          alert('❌ Invitación rechazada');
+        }
+
+        // Quitar invitación de la lista
+        this.invitations = this.invitations.filter(inv => inv.id !== inviteId);
+
+      } catch (err) {
+        console.error('❌ Error al responder invitación:', err.message);
+      }
+    },
   }
 };
 </script>
@@ -360,13 +415,24 @@ export default {
   font-family: 'Lexend', sans-serif;
 }
 
-.username-box {
+.btn-dashboard:hover {
+  background-color: #1c2d61;
+}
+
+.user-menu {
   background-color: #5d2f91;
   /* Dark purple */
   color: white;
   padding: 6px 12px;
   border-radius: 20px;
   font-size: 0.85rem;
+  font-family: 'Lexend', sans-serif;
+  border: none;
+}
+
+.user-menu:hover {
+  background-color: #4a2373;
+  cursor: pointer;
 }
 
 .sub-header {
@@ -424,6 +490,18 @@ export default {
   border-radius: 6px;
   margin-top: 1rem;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+}
+
+.showDetails {
+  display: none;
+}
+
+.task-card:hover .showDetails {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  transform: scale(1.02);
+  transition: border 0.25s ease, transform 0.25s ease
 }
 
 .task-header {
@@ -525,5 +603,96 @@ export default {
 .modal-buttons #cancel-btn {
   background-color: #757474;
   color: white;
+}
+
+.badge {
+  background: #ff3b30;
+  color: white;
+  font-size: 12px;
+  font-weight: bold;
+  padding: 2px 6px;
+  border-radius: 50%;
+  margin-left: 4px;
+}
+
+.dropdown {
+  position: absolute;
+  top: 4rem;
+  right: 2rem;
+  margin-top: 6px;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+  z-index: 1000;
+  padding: 10px;
+  color: #000
+}
+
+.btn-logout {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  border: solid 2px #6f58d6;
+  background: none;
+  text-align: center;
+  cursor: pointer;
+  border-radius: 6px;
+  font-family: 'Lexend', sans-serif;
+  color: #6f58d6;
+}
+
+.btn-logout:hover {
+  background: #f0f0f0;
+}
+
+.invitation-item {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+  padding: 6px;
+  background-color: #c3cdf7;
+  border-radius: 6px;
+  font-size: 14px;
+  color: black;
+}
+
+.invite-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.invitation-item button {
+  margin-left: 6px;
+  padding: 4px 6px;
+  font-size: 12px;
+  border-radius: 10px;
+  font-family: 'Lexend', sans-serif;
+}
+
+.accept-inv {
+  background: #4CAF50;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+.reject-inv {
+  background: #f44336;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+.accept-inv:hover {
+  background: #45a049;
+}
+
+.reject-inv:hover {
+  background: #e53935;
 }
 </style>

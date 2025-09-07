@@ -2,19 +2,48 @@
   <div class="dashboard-container">
     <header class="dashboard-header">
       <button class="btn-create" @click="showModal = true">Crear Nuevo Proyecto</button>
-      <div class="username-box" @click="logout()">{{ username }}</div>
+      <button class="user-menu" @click="toggleDropdown">
+        {{ username }}
+        <span v-if="invitations.length" class="badge">{{ invitations.length }}</span>
+
+        <div v-if="showDropdown" class="dropdown">
+          <button class="btn-logout" @click="logout">Cerrar sesión</button>
+          <h4>Invitaciones</h4>
+          <div v-if="invitations.length === 0">No tienes invitaciones</div>
+          <div v-for="invite in invitations" :key="invite.id" class="invitation-item">
+            {{ invite.board.title }}
+            <div class="invite-actions">
+              <button class="accept-inv" @click="respondInvitation(invite.id, 'accepted')">Aceptar</button>
+              <button class="reject-inv" @click="respondInvitation(invite.id, 'rejected')">Rechazar</button>
+            </div>
+          </div>
+        </div>
+      </button>
     </header>
 
     <main class="dashboard-main">
-      <h1>Tus Proyectos</h1>
-      <div v-if="boards.length === 0" class="no-projects-message">
-        No hay proyectos creados todavía.
+      <!-- <h1>Bienvenido, {{ username }}!</h1> -->
+
+      <div v-if="ownedBoards.length === 0 && invitedBoards.length === 0" class="no-projects-message">
+        No tienes proyectos. ¡Crea uno nuevo para empezar!
       </div>
-      <div v-else class="projects-grid">
-        <div v-for="board in boards" :key="board.id" class="project-card" @click="goToBoard(board.id)">
-          {{ board.title }}
-          <div class="board-quick-menu">
+
+      <div class="owned-projects" v-if="ownedBoards.length > 0">
+        <h2>Tus Proyectos</h2>
+        <div class="projects-grid">
+          <div v-for="board in ownedBoards" :key="board.id" class="project-card" @click="goToBoard(board.id)">
+            {{ board.title }}
             <button class="delete-btn" @click.stop="deleteProject(board.id)">🗑️ Eliminar</button>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="invitedBoards.length > 0" class="shared-projects">
+        <h2>Proyectos compartidos</h2>
+        <div class="projects-grid">
+          <div v-for="board in invitedBoards" :key="board.id" class="project-card" @click="goToBoard(board.id)">
+            {{ board.title }}
+            <!-- Sin botón eliminar -->
           </div>
         </div>
       </div>
@@ -44,16 +73,22 @@ import { getUserProfile } from '@/api/profile';
 
 import { createBoard, fetchBoards, deleteBoard } from '@/api/boards';
 
+import { getInvitations, acceptInvitation, rejectInvitation } from '@/api/invitations';
+
 
 export default {
   data() {
     return {
       username: '',
-      boards: [],
+      userId: null,
+      ownedBoards: [],
+      invitedBoards: [],
       showModal: false,
       newTitle: '',
       newDescription: '',
       newDeadline: '',
+      showDropdown: false,
+      invitations: [],
     };
   },
   methods: {
@@ -75,7 +110,7 @@ export default {
         };
 
         const newBoard = await createBoard(boardData); // usa la función de API
-        this.boards.push(newBoard);
+        this.ownedBoards.push(newBoard);
         this.showModal = false;
 
         // Limpiar inputs
@@ -89,7 +124,9 @@ export default {
 
     async fetchBoards() {
       try {
-        this.boards = await fetchBoards(); // usamos la función importada
+        const data = await fetchBoards();
+        this.ownedBoards = data.ownedBoards; // usamos la función importada
+        this.invitedBoards = data.invitedBoards; // usamos la función importada
       } catch (err) {
         console.error('Error al obtener boards:', err.message);
       }
@@ -99,7 +136,7 @@ export default {
       if (confirm('¿Seguro que deseas eliminar este proyecto?')) {
         try {
           await deleteBoard(id);
-          this.boards = this.boards.filter(board => board.id !== id); // actualizar vista
+          this.ownedBoards = this.ownedBoards.filter(board => board.id !== id); // actualizar vista
         } catch (err) {
           console.error('Error al eliminar el board:', err.message);
         }
@@ -114,7 +151,41 @@ export default {
       localStorage.removeItem('token');
       this.username = '';
       this.$router.push('/login') // Ajusta según tu ruta de login
-    }
+    },
+
+    toggleDropdown() {
+      this.showDropdown = !this.showDropdown;
+    },
+
+    async fetchInvitations() {
+      try {
+        this.invitations = await getInvitations();
+      } catch (err) {
+        console.error('❌ Error al obtener invitaciones:', err.message);
+      }
+    },
+
+    async respondInvitation(inviteId, action) {
+      try {
+        if (action === 'accepted') {
+          await acceptInvitation(inviteId);
+          alert('✅ Invitación aceptada');
+        } else {
+          await rejectInvitation(inviteId);
+          alert('❌ Invitación rechazada');
+        }
+
+        // Quitar invitación de la lista
+        this.invitations = this.invitations.filter(inv => inv.id !== inviteId);
+
+        // Refrescar boards si se aceptó
+        if (action === 'accepted') {
+          await this.fetchBoards();
+        }
+      } catch (err) {
+        console.error('❌ Error al responder invitación:', err.message);
+      }
+    },
   },
 
   async mounted() {
@@ -127,11 +198,14 @@ export default {
     try {
       const profile = await getUserProfile();
       this.username = profile.name || 'Invitado';
+      this.userId = profile.id;
     } catch (err) {
       console.error('Error al obtener perfil:', err);
     }
 
     this.fetchBoards(); // cargar boards al montar el componente
+
+    this.fetchInvitations(); // cargar invitaciones al montar el componente
 
   }
 };
@@ -165,19 +239,27 @@ export default {
   border: none;
   cursor: pointer;
   font-size: 0.85rem;
+  font-family: 'Lexend', sans-serif;
 }
 
 .btn-create:hover {
   background-color: #1c2d61;
 }
 
-.username-box {
+.user-menu {
   background-color: #5d2f91;
   /* Dark purple */
   color: white;
   padding: 6px 12px;
   border-radius: 20px;
   font-size: 0.85rem;
+  font-family: 'Lexend', sans-serif;
+  border: none;
+}
+
+.user-menu:hover {
+  background-color: #4a2373;
+  cursor: pointer;
 }
 
 .dashboard-main {
@@ -201,6 +283,10 @@ export default {
   display: flex;
   gap: 2rem;
   flex-wrap: wrap;
+}
+
+.shared-projects {
+  margin-top: 10rem;
 }
 
 .project-card {
@@ -304,5 +390,96 @@ export default {
 /* Mostrar botón solo en hover */
 .project-card:hover .delete-btn {
   display: block;
+}
+
+.badge {
+  background: #ff3b30;
+  color: white;
+  font-size: 12px;
+  font-weight: bold;
+  padding: 2px 6px;
+  border-radius: 50%;
+  margin-left: 4px;
+}
+
+.dropdown {
+  position: absolute;
+  top: 4rem;
+  right: 2rem;
+  margin-top: 6px;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+  z-index: 1000;
+  padding: 10px;
+  color: #000
+}
+
+.btn-logout {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  border: solid 2px #6f58d6;
+  background: none;
+  text-align: center;
+  cursor: pointer;
+  border-radius: 6px;
+  font-family: 'Lexend', sans-serif;
+  color: #6f58d6;
+}
+
+.btn-logout:hover {
+  background: #f0f0f0;
+}
+
+.invitation-item {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+  padding: 6px;
+  background-color: #c3cdf7;
+  border-radius: 6px;
+  font-size: 14px;
+  color: black;
+}
+
+.invite-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.invitation-item button {
+  margin-left: 6px;
+  padding: 4px 6px;
+  font-size: 12px;
+  border-radius: 10px;
+  font-family: 'Lexend', sans-serif;
+}
+
+.accept-inv {
+  background: #4CAF50;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+.reject-inv {
+  background: #f44336;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+.accept-inv:hover {
+  background: #45a049;
+}
+
+.reject-inv:hover {
+  background: #e53935;
 }
 </style>

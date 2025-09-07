@@ -1,14 +1,18 @@
 const API_URL = import.meta.env.VITE_API_URL;
 
+function authHeaders() {
+  const token = localStorage.getItem('token');
+  return {
+    'Content-Type': 'application/json',
+    ...(token && { Authorization: `Bearer ${token}` })
+  };
+}
+
 // Enviar invitación a un colaborador
 export async function inviteCollaborator(boardId, email) {
-  const token = localStorage.getItem('token');
   const res = await fetch(`${API_URL}/boards/${boardId}/invite`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`
-    },
+    headers: authHeaders(),
     body: JSON.stringify({ email })
   });
 
@@ -21,12 +25,9 @@ export async function inviteCollaborator(boardId, email) {
 
 // Obtener invitaciones del usuario autenticado
 export async function getInvitations() {
-  const token = localStorage.getItem('token');
   const res = await fetch(`${API_URL}/invitations`, {
     method: 'GET',
-    headers: {
-      Authorization: `Bearer ${token}`
-    }
+    headers: authHeaders()
   });
 
   if (!res.ok) {
@@ -36,36 +37,24 @@ export async function getInvitations() {
   return res.json();
 }
 
-// Aceptar invitación
-export async function acceptInvitation(invitationId) {
-  const token = localStorage.getItem('token');
-  const res = await fetch(`${API_URL}/invitations/${invitationId}/accept`, {
+
+export async function respondInvitation(id, status) {
+  const res = await fetch(`${API_URL}/invitations/${id}`, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`
-    }
+    headers: authHeaders(),
+    body: JSON.stringify({ status })
   });
-
   if (!res.ok) {
-    throw new Error('Error al aceptar invitación');
+    throw new Error(`Error al ${status} invitación`);
   }
-
   return res.json();
 }
 
-// Rechazar invitación
-export async function rejectInvitation(invitationId) {
-  const token = localStorage.getItem('token');
-  const res = await fetch(`${API_URL}/invitations/${invitationId}/reject`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`
-    }
-  });
+// Alias convenientes
+export function acceptInvitation(id) {
+  return respondInvitation(id, 'accepted');
+}
 
-  if (!res.ok) {
-    throw new Error('Error al rechazar invitación');
-  }
-
-  return res.json();
+export function rejectInvitation(id) {
+  return respondInvitation(id, 'rejected');
 }

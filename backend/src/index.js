@@ -15,6 +15,7 @@ const boardRoutes = require('./routes/boardRoutes');
 const listRoutes = require('./routes/listRoutes');
 const userRoutes = require('./routes/userRoutes'); 
 const taskRoutes = require('./routes/taskRoutes'); 
+const invitationRoutes = require('./routes/invitationRoutes');
 
 app.use(cors());
 app.use(express.json());
@@ -25,6 +26,7 @@ app.use('/api/boards', boardRoutes);
 app.use('/api/lists', listRoutes);
 app.use('/api/user', userRoutes);
 app.use('/api/tasks', taskRoutes);
+app.use('/api', invitationRoutes);
 
 
 app.get('/', (req, res) => {

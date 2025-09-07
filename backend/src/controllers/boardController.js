@@ -1,4 +1,4 @@
-const { Board, List, Task } = require('../models');
+const { Board, List, User, Invitation, Task } = require('../models');
 
 const createBoard = async (req, res) => {
   const { title, description, deadline } = req.body;
@@ -45,22 +45,55 @@ const getBoardById = async (req, res) => {
   const userId = req.user.id;
 
   try {
-    const board = await Board.findOne({
-      where: { id, userId },
+    // Buscar el board por ID (sin filtrar por usuario directamente)
+    const board = await Board.findByPk(id, {
       include: {
         model: List,
-  //      include: [Task] // Cada lista incluirá sus tareas
+        include: [Task] 
       }
     });
 
     if (!board) {
-      return res.status(404).json({ message: 'Board no encontrado o no pertenece al usuario' });
+      return res.status(404).json({ message: 'Board no encontrado' });
     }
 
+    // ✅ Si el usuario es dueño, tiene acceso
+    if (board.userId === userId) {
+      return res.json(board);
+    }
+
+    // ✅ Si no es dueño, verificar invitación aceptada
+    const invitation = await Invitation.findOne({
+      where: { boardId: id, inviteeId: userId, status: 'accepted' }
+    });
+
+    if (!invitation) {
+      return res.status(403).json({ message: 'No tienes acceso a este board' });
+    }
+
+    // ✅ Invitación válida → acceso
     res.json(board);
   } catch (err) {
     res.status(500).json({ message: 'Error al obtener el board', error: err.message });
   }
 };
 
-module.exports = { createBoard, getBoardsByUser, deleteBoard, getBoardById };
+const getUserBoards = async (req, res) => {
+  try {
+    const user = await User.findByPk(req.user.id, {
+      include: [
+        { model: Board, as: 'ownedBoards' },
+        { model: Board, as: 'boards' } // 👈 boards donde es miembro
+      ]
+    });
+
+    res.json({
+      ownedBoards: user.ownedBoards,
+      invitedBoards: user.boards
+    });
+  } catch (err) {
+    res.status(500).json({ message: 'Error al obtener boards', error: err.message });
+  }
+};
+
+module.exports = { createBoard, getBoardsByUser, deleteBoard, getBoardById, getUserBoards };
