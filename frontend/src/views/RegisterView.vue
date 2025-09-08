@@ -1,5 +1,5 @@
 <template>
-<div class="register-page">
+  <div class="register-page">
     <header class="header">
       <h1>Colaborapp</h1>
       <div class="auth-buttons">
@@ -13,24 +13,25 @@
         <form @submit.prevent="register">
           <div class="form-box">
             <h2>Regístrate</h2>
-            <input v-model="name" type="text" placeholder="nombre" required/>
-            <input v-model="email" type="email" placeholder="email" required/>
-            <input v-model="password" type="password" placeholder="password" required/>
+            <input v-model="name" type="text" placeholder="nombre" required />
+            <input v-model="email" type="email" placeholder="email" required />
+            <input v-model="password" type="password" placeholder="password" required />
+            <input type="checkbox" required>
+            <label>Acepto los <router-link to="/terms">Términos de Uso</router-link></label>
             <button type="submit">Registrarse</button>
             <p class="login-text">
               ¿Ya tienes cuenta?, <a href="/">inicia sesión aquí.</a>
             </p>
           </div>
-          
+
         </form>
-        
+
       </div>
     </main>
   </div>
 </template>
 
 <style scoped>
-
 .register-page {
   min-height: 100vh;
 }
@@ -154,7 +155,7 @@ export default {
 
         // Redirigir o mostrar un mensaje de éxito
         alert('Registro exitoso')
-        this.$router.push('/login') 
+        this.$router.push('/login')
 
       } catch (error) {
         console.error('Error al registrar:', error.response?.data || error.message)

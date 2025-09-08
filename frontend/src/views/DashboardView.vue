@@ -8,6 +8,7 @@
 
         <div v-if="showDropdown" class="dropdown">
           <button class="btn-logout" @click="logout">Cerrar sesión</button>
+          <router-link to="/terms">Términos de Uso</router-link>
           <h4>Invitaciones</h4>
           <div v-if="invitations.length === 0">No tienes invitaciones</div>
           <div v-for="invite in invitations" :key="invite.id" class="invitation-item">
@@ -427,6 +428,7 @@ export default {
   border-radius: 6px;
   font-family: 'Lexend', sans-serif;
   color: #6f58d6;
+  margin-bottom: 10px;
 }
 
 .btn-logout:hover {

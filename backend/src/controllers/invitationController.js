@@ -92,4 +92,49 @@ const respondInvitation = async (req, res) => {
     }
 };
 
-module.exports = { inviteCollaborator, getInvitations, respondInvitation };
+// Listar colaboradores (excluyendo al dueño)
+const getCollaborators = async (req, res) => {
+  try {
+    const { boardId } = req.params;
+
+    const collaborators = await Invitation.findAll({
+      where: { boardId, status: 'accepted' },
+      include: [{
+        model: User,
+        as: 'invitee',
+        attributes: ['id', 'name', 'email']
+      }]
+    });
+
+    res.json(collaborators);
+  } catch (err) {
+    console.error("❌ Error en getCollaborators:", err);
+    res.status(500).json({ message: 'Error al obtener colaboradores', error: err.message });
+  }
+};
+
+// Eliminar colaborador
+const removeCollaborator = async (req, res) => {
+  try {
+    const { boardId, userId } = req.params;
+    const requesterId = req.user.id;
+
+    const board = await Board.findByPk(boardId);
+    if (!board) return res.status(404).json({ message: 'Board no encontrado' });
+
+    // solo el dueño puede eliminar
+    if (board.userId !== requesterId) {
+      return res.status(403).json({ message: 'No autorizado' });
+    }
+
+    await BoardMember.destroy({
+      where: { boardId, userId }
+    });
+
+    res.json({ message: 'Colaborador eliminado correctamente' });
+  } catch (err) {
+    res.status(500).json({ message: 'Error al eliminar colaborador', error: err.message });
+  }
+};
+
+module.exports = { inviteCollaborator, getInvitations, respondInvitation, getCollaborators, removeCollaborator };

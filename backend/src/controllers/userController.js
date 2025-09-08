@@ -4,7 +4,7 @@ const { User } = require('../models');
 const getUserProfile = async (req, res) => {
   try {
     const user = await User.findByPk(req.user.id, {
-      attributes: ['name', 'email'] // ajusta campos según tu modelo
+      attributes: ['id', 'name', 'email'] // ajusta campos según tu modelo
     });
 
     if (!user) {

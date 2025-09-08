@@ -3,6 +3,7 @@ import LoginView from '@/views/LoginView.vue';
 import RegisterView from '@/views/RegisterView.vue';
 import DashboardView from '@/views/DashboardView.vue';
 import BoardView from '@/views/BoardView.vue';
+import TermsView from '@/views/TermsView.vue';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -32,7 +33,12 @@ const router = createRouter({
       name: 'Board',
       component: BoardView,
       meta: { requiresAuth: true }, // Ruta protegida
-    }
+    },
+    {
+    path: '/terms',
+    name: 'Terms',
+    component: TermsView
+  }
   ],
 })
 

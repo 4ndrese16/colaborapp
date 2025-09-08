@@ -9,6 +9,7 @@
 
         <div v-if="showDropdown" class="dropdown">
           <button class="btn-logout" @click="logout">Cerrar sesión</button>
+          <router-link to="/terms">Términos de Uso</router-link>
           <h4>Invitaciones</h4>
           <div v-if="invitations.length === 0">No tienes invitaciones</div>
           <div v-for="invite in invitations" :key="invite.id" class="invitation-item">
@@ -28,7 +29,7 @@
       <div class="menu-buttons">
         <button @click="createList">Listas +</button>
         <button @click="openTaskModal">Tareas +</button>
-        <button @click="showCollaboratorModal = true">Colaboradores +</button>
+        <button v-if="isOwner" @click="showCollaboratorModal = true">Colaboradores +</button>
       </div>
     </section>
 
@@ -61,6 +62,14 @@
           </div>
         </form>
         <p v-if="inviteError" class="error">{{ inviteError }}</p>
+        <div v-if="isOwner && collaborators.length > 0" class="collaborators-list">
+          <h3>Listado de colaboradores</h3>
+          <div class="collaborator" v-for="col in collaborators" :key="col.invitee.id">
+            {{ col.invitee.name }} ({{ col.invitee.email }})
+            <button class="btn-remove-collaborator" @click="removeCollaboratorHandler(col.invitee.id)">❌
+              Eliminar</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -115,7 +124,7 @@ import { getBoard } from '@/api/boards';
 import { getListsByBoard, createList, updateList, deleteList } from '@/api/lists';
 import { createTask, getTasksByList, moveTask, deleteTask } from '@/api/tasks';
 import { getUserProfile } from '@/api/profile'; // si deseas mostrar el nombre
-import { inviteCollaborator, getInvitations, acceptInvitation, rejectInvitation } from '@/api/invitations';
+import { inviteCollaborator, getInvitations, acceptInvitation, rejectInvitation, getCollaborators, removeCollaborator } from '@/api/invitations';
 import { reactive } from 'vue';
 
 export default {
@@ -138,6 +147,8 @@ export default {
       newTask: { title: '', description: '', deadline: '', listId: '' },
       showDropdown: false,
       invitations: [],
+      collaborators: [],
+      isOwner: false,
       tasksByList: reactive({}) // { listId: [tasks]
     };
   },
@@ -149,10 +160,13 @@ export default {
       const user = await getUserProfile();
       this.username = user.name || 'Invitado';
       this.userEmail = user.email; // para invitaciones
+      console.log("👤 Usuario:", user, user.id);
+
 
       // Obtener board
       const board = await getBoard(this.boardId);
       this.boardTitle = board.title;
+      console.log("📌 Board cargado:", board);
 
       // Obtener listas con sus tareas (si lo deseas así)
       const lists = await getListsByBoard(this.boardId);
@@ -162,6 +176,17 @@ export default {
       for (const list of this.lists) {
         const tasks = await getTasksByList(list.id);
         this.tasksByList[list.id] = tasks.sort((a, b) => a.position - b.position);
+      }
+
+      // Verificar si el usuario es el dueño
+      this.isOwner = (
+        board.userId === user.id ||
+        (board.User && board.User.id === user.id)
+      );
+
+      // Si es dueño, carga colaboradores
+      if (this.isOwner) {
+        this.collaborators = await getCollaborators(this.boardId);
       }
 
       await this.fetchInvitations();
@@ -384,6 +409,23 @@ export default {
         console.error('❌ Error al responder invitación:', err.message);
       }
     },
+
+    async fetchCollaborators() {
+      try {
+        this.collaborators = await getCollaborators(this.boardId);
+      } catch (err) {
+        console.error("❌ Error al obtener colaboradores:", err.message);
+      }
+    },
+
+    async removeCollaboratorHandler(userId) {
+      try {
+        await removeCollaborator(this.boardId, userId);
+        this.collaborators = this.collaborators.filter(c => c.invitee.id !== userId);
+      } catch (err) {
+        console.error("❌ Error al eliminar colaborador:", err);
+      }
+    }
   }
 };
 </script>
@@ -567,6 +609,7 @@ export default {
 
 .modal h2 {
   margin-bottom: 1rem;
+  text-align: center;
 }
 
 .modal input,
@@ -640,6 +683,7 @@ export default {
   border-radius: 6px;
   font-family: 'Lexend', sans-serif;
   color: #6f58d6;
+  margin-bottom: 10px;
 }
 
 .btn-logout:hover {
@@ -694,5 +738,35 @@ export default {
 
 .reject-inv:hover {
   background: #e53935;
+}
+
+.collaborators-list {
+  margin-top: 2rem;
+  padding: 1rem;
+  background: #c3cdf7;
+  border-radius: 15px;
+}
+
+.collaborators-list h3 {
+  text-align: center;
+}
+
+.collaborator {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.5rem;
+  padding: 1rem;
+  background: white;
+  border-radius: 8px;
+}
+
+.btn-remove-collaborator {
+  background: white;
+  border: 2px solid #ff4d4d;
+  border-radius: 10px;
+  padding: 0.5rem 0.5rem;
+  cursor: pointer;
+  color: #ff4d4d;
 }
 </style>

@@ -58,3 +58,20 @@ export function acceptInvitation(id) {
 export function rejectInvitation(id) {
   return respondInvitation(id, 'rejected');
 }
+
+export async function getCollaborators(boardId) {
+  const res = await fetch(`${API_URL}/boards/${boardId}/collaborators`, {
+    headers: authHeaders()
+  });
+  if (!res.ok) throw new Error('Error al obtener colaboradores');
+  return res.json();
+}
+
+export async function removeCollaborator(boardId, userId) {
+  const res = await fetch(`${API_URL}/boards/${boardId}/collaborators/${userId}`, {
+    method: 'DELETE',
+    headers: authHeaders()
+  });
+  if (!res.ok) throw new Error('Error al eliminar colaborador');
+  return res.json();
+}
